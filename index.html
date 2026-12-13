@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phase 1 spike — Apps Script round trip</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    input[type=url] { width: 100%; padding: .5rem; font: inherit; }
+    button { padding: .6rem 1.2rem; font: inherit; margin-top: .75rem; }
+    pre { background: #f4f4f4; padding: .75rem; overflow: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Phase 1 spike</h1>
+  <p>Paste the deployed Apps Script <code>/exec</code> URL, then send the test inquiry.</p>
+
+  <label for="endpoint">Apps Script URL (ends in /exec)</label>
+  <input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+
+  <button id="send" type="button">Send test inquiry</button>
+
+  <h2>Result</h2>
+  <pre id="result">Not sent yet.</pre>
+
+  <script>
+    (function () {
+      var resultEl = document.getElementById('result');
+      var button = document.getElementById('send');
+
+      function show(text) { resultEl.textContent = text; }
+
+      button.addEventListener('click', function () {
+        var url = document.getElementById('endpoint').value.trim();
+        if (!url) { show('Paste the /exec URL first.'); return; }
+
+        // Fixed test payload. The inquiry ID is generated once per click and reused on retry.
+        var payload = {
+          inquiryId: 'spike-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+          fullName: 'Spike Tester',
+          email: 'spike@example.com',
+          phone: '+81 29 000 0000',
+          country: 'Japan',
+          guests: 2,
+          checkIn: '2027-01-10',
+          checkOut: '2027-01-11',
+          nights: 1,
+          rounds: 2,
+          rentalRequired: false,
+          message: '=1+1 (should appear as text)'
+        };
+
+        button.disabled = true;
+        show('Sending...');
+
+        // text/plain avoids the CORS preflight that Apps Script cannot answer.
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            return res.text().then(function (text) {
+              show('HTTP ' + res.status + ' (' + res.url + ')\n\n' + text + '\n\nSent inquiryId: ' + payload.inquiryId);
+            });
+          })
+          .catch(function (err) {
+            show('UNKNOWN OUTCOME: ' + err + '\n\nThe row may still have been saved. Check the Sheet for inquiryId ' + payload.inquiryId + ' before sending again.');
+          })
+          .finally(function () { button.disabled = false; });
+      });
+    })();
+  </script>
+</body>
+</html>
