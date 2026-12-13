@@ -35,19 +35,20 @@
         if (!url) { show('Paste the /exec URL first.'); return; }
 
         // Fixed test payload. The inquiry ID is generated once per click and reused on retry.
+        // Contract phase-1-r2: stays[] is the canonical structure; guestNames[] and clubSets[] are optional.
         var payload = {
           inquiryId: 'spike-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
           fullName: 'Spike Tester',
           email: 'spike@example.com',
           phone: '+81 29 000 0000',
           country: 'Japan',
-          guests: 2,
-          checkIn: '2027-01-10',
-          checkOut: '2027-01-11',
-          nights: 1,
-          rounds: 2,
-          rentalRequired: false,
-          message: '=1+1 (should appear as text)'
+          stays: [
+            { checkIn: '2027-01-10', checkOut: '2027-01-11', guests: 2 },
+            { checkIn: '2027-02-01', checkOut: '2027-02-03', guests: 1 }
+          ],
+          guestNames: ['Spike Tester', '@second-guest'],
+          clubSets: [{ forGuest: 'Spike Tester', model: "Men's", shaft: 'Regular', hand: 'Right' }],
+          message: '=1+1 | @cmd | -5 (should all appear as text)'
         };
 
         button.disabled = true;
